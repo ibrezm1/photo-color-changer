@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChromaDress — Realistic Dress &amp; Photo Color Changer</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true"></div>
+        <div>
+          <h1>ChromaDress</h1>
+          <p class="subtitle">Realistic perceptual fabric &amp; dress color changer</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <select id="sampleSelect" class="select-input" aria-label="Select sample outfit">
+          <option value="evening">Sample: Evening Dress</option>
+          <option value="cocktail">Sample: Silk Cocktail Dress</option>
+          <option value="sundress">Sample: Summer Sundress</option>
+          <option value="blazer">Sample: Tailored Blazer</option>
+        </select>
+        <label class="btn btn-secondary" for="fileInput">
+          <span>Browse Photo</span>
+          <input id="fileInput" type="file" accept="image/*" hidden>
+        </label>
+        <button id="resetBtn" class="btn btn-ghost" type="button">Reset</button>
+        <button id="downloadBtn" class="btn btn-primary" type="button">Download PNG</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-column">
+        <div class="stage-toolbar">
+          <div class="tool-group" role="group" aria-label="Editing tools">
+            <button class="tool-btn active" data-tool="eyedropper" type="button" title="Click on the dress to pick its color">
+              Eyedropper
+            </button>
+            <button class="tool-btn" data-tool="include" type="button" title="Restrict or paint area to allow recoloring">
+              Paint Area
+            </button>
+            <button class="tool-btn" data-tool="exclude" type="button" title="Protect skin, hair, or background from recoloring">
+              Protect Area
+            </button>
+          </div>
+
+          <div class="brush-controls" id="brushControls" hidden>
+            <label for="brushSize">Brush</label>
+            <input id="brushSize" type="range" min="6" max="120" value="34">
+            <span id="brushSizeVal">34px</span>
+            <button id="clearMaskBtn" class="btn btn-xs btn-ghost" type="button">Clear Mask</button>
+          </div>
+
+          <div class="view-group">
+            <label class="toggle-chip">
+              <input id="showMaskToggle" type="checkbox">
+              <span>Show Selection</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="splitToggle" type="checkbox">
+              <span>Split Compare</span>
+            </label>
+            <button id="holdOriginalBtn" class="btn btn-xs btn-secondary" type="button">Hold Original</button>
+            <button id="bakeBtn" class="btn btn-xs btn-accent" type="button" title="Apply current color so you can recolor another item">
+              Apply &amp; Next Color
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-viewport" id="dropZone">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="mainCanvas"></canvas>
+            <div class="split-divider" id="splitDivider" hidden>
+              <div class="split-handle">↔</div>
+              <span class="split-label split-label-left">Original</span>
+              <span class="split-label split-label-right">Recolored</span>
+            </div>
+          </div>
+
+          <div class="drop-overlay" id="dropOverlay" hidden>
+            <div class="drop-box">Drop photo here to load</div>
+          </div>
+        </div>
+
+        <div class="stage-footer">
+          <span id="statusText">Click anywhere on the dress to sample its color.</span>
+          <span id="imageMeta">Demo image</span>
+        </div>
+      </section>
+
+      <aside class="controls-column">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>1. Selected Color</h2>
+            <div class="color-pill">
+              <span class="swatch-preview" id="sourceSwatch"></span>
+              <code id="sourceHex">#C83E5B</code>
+            </div>
+          </div>
+          <p class="hint">Use <strong>Eyedropper</strong> and click the dress. Adjust tolerances to include shadows and folds without bleeding into skin or background.</p>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="hueTol">Hue Range</label>
+              <span id="hueTolVal">10%</span>
+            </div>
+            <input id="hueTol" type="range" min="2" max="60" value="10">
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="satTol">Saturation Range</label>
+              <span id="satTolVal">38%</span>
+            </div>
+            <input id="satTol" type="range" min="5" max="85" value="38">
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="lightTol">Shadow / Light Range</label>
+              <span id="lightTolVal">60%</span>
+            </div>
+            <input id="lightTol" type="range" min="10" max="95" value="60">
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="softness">Edge Softness</label>
+              <span id="softnessVal">20%</span>
+            </div>
+            <input id="softness" type="range" min="2" max="50" value="20">
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>2. New Dress Color</h2>
+            <div class="hex-input-wrap">
+              <input id="targetColorPicker" type="color" value="#1E6B52" aria-label="Pick target color">
+              <input id="targetHexInput" type="text" value="#1E6B52" maxlength="7" spellcheck="false" aria-label="Target color hex">
+            </div>
+          </div>
+
+          <div class="swatches-grid" id="swatchesGrid" aria-label="Preset fashion colors"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-header">
+            <h2>3. Fabric &amp; Realism</h2>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="intensity">Color Strength</label>
+              <span id="intensityVal">100%</span>
+            </div>
+            <input id="intensity" type="range" min="0" max="100" value="100">
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="shading">Fold &amp; Shadow Depth</label>
+              <span id="shadingVal">1.00</span>
+            </div>
+            <input id="shading" type="range" min="40" max="150" value="100">
+          </div>
+
+          <div class="control-row">
+            <div class="control-label">
+              <label for="highlights">Keep Specular Highlights</label>
+              <span id="highlightsVal">65%</span>
+            </div>
+            <input id="highlights" type="range" min="0" max="100" value="65">
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="./recolor.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
